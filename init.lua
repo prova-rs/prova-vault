@@ -1,4 +1,5 @@
--- prova-vault — a HashiCorp Vault plugin via docker-exec over the `vault` CLI (zero native code).
+-- prova-vault: a HashiCorp Vault package, docker-exec over the `vault` CLI (zero native code). Its
+-- contract is docs/design/contract.md.
 -- Provisions an ephemeral dev-mode Vault (in-memory, unsealed, root token known) and drives it
 -- with the CLI already in the image. The KV v2 engine is mounted at `secret/` by dev mode, which
 -- is exactly the surface an app under test needs: seed secrets, point the app at the URL + token,

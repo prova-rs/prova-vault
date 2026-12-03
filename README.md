@@ -1,6 +1,6 @@
 # prova-vault
 
-A HashiCorp Vault plugin for [Prova](https://github.com/prova-rs/prova): an ephemeral **dev-mode
+A HashiCorp Vault package for [Prova](https://github.com/prova-rs/prova): an ephemeral **dev-mode
 Vault** (in-memory, unsealed, root token known) provisioned per suite, driven over the `vault`
 CLI already in the image — zero native code. Seed secrets, point the app under test at the URL +
 token, assert what it wrote.
@@ -24,20 +24,21 @@ end)
 ## Install
 
 ```bash
-prova plugins add vault        # pins [plugins] vault = { git = …, tag = "…" }
+prova packages add vault       # pins [dependencies] vault = { git = …, tag = "…" }
 ```
 
-or pin it manually in `prova.toml`:
+or pin it manually in `prova.toml` (prova 0.30 or later):
 
 ```toml
-[plugins]
+[dependencies]
 vault = { git = "https://github.com/prova-rs/prova-vault", tag = "v1.0" }
 ```
 
 ## API
 
 `vault.container(ctx, opts?)` → `{ client, url, token, container }` — `opts.token` sets the dev
-root token (default `"prova-root"`); `opts.tag`/`opts.timeout` override the image tag and
+root token (default `"prova-root"`); `opts.tag`/`opts.timeout` override the image tag (default
+`latest`) and
 readiness budget.
 
 The client wraps KV v2 at the dev-mode `secret/` mount:
@@ -54,11 +55,24 @@ The client wraps KV v2 at the dev-mode `secret/` mount:
 Values are scalars (string/number/boolean) — the CLI `k=v` form. Nested secrets: store a JSON
 string and decode on read.
 
-## Proofs
+## Design
 
-The plugin proves itself: `proofs/vault_test.lua` runs every verb against a real container
-(`requires = { "docker" }` — skips cleanly without a daemon).
+The package's contract lives in [`docs/design/contract.md`](docs/design/contract.md), declared as
+Prova's spec source in `prova.toml`. Each normative statement there carries a `<!-- claim: id -->`
+anchor, and each proof in `proofs/` names the claims it proves with `covers`. CI fails if a claim
+has no passing proof, or a proof has no claim.
+
+## Develop
 
 ```bash
-prova
+prova                        # run proofs/ against ./init.lua (needs Docker)
+prova package lint init.lua  # check the namespacing grammar
+prova attest                 # every claim proven by a proof that passed in the last run
+prova specs backfill         # every proof backed by a claim
 ```
+
+Every test gates on `requires = { "docker" }`, so a machine without a daemon skips rather than
+fails. When you change the API, update the contract first, then the proof that covers the claim,
+then the code.
+
+MIT licensed.
